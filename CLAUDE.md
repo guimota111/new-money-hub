@@ -104,6 +104,15 @@ expenses
 8. **Registro de despesas**: lançamento manual com categoria (usar as categorias sugeridas: moradia, alimentação, transporte, lazer, saúde, educação, assinaturas, outros).
 9. **Visão de receita passiva**: total de receita de investimentos por período (mês/ano), quebrado por categoria e por ativo.
 
+### Estado atual (revisão de jan/2027 — vale sobre os itens 5 a 9 acima)
+
+O app virou um **painel de patrimônio**, feito para abrir todo dia e ver o número mexer:
+- `/` (`src/components/painel/`) reúne patrimônio ao vivo, marcos, recorde, o que mexeu, mês a mês, carteira e renda passiva. Eu/parceiro/casal é filtro no cliente, sem ida ao servidor.
+- Telas de receitas, despesas, meses, anos e categorias **foram removidas** a pedido do dono. As tabelas e o sync continuam (proventos alimentam a renda passiva); não recriar as telas sem pedido.
+- Dados do painel: RPC `painel_dados()` (migração 0012), com fallback em `src/lib/painel-data.ts`.
+- Cotações: `POST /api/quotes` atualiza o preço atual com o painel aberto; o cron das 18h grava histórico e snapshot, que são a base do "hoje".
+- Velocidade: páginas logadas ficam em `src/app/(app)/`, com prefetch e cache de 5 min no navegador. Toda ação que grava dados precisa de `revalidatePath`.
+
 ## 5. Funcionalidades — Fase 2 (evolução)
 
 - Gráfico de yield por ativo (receita gerada / valor investido)

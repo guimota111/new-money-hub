@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { advanceAnalysis, retryAnalysis } from "@/app/consultor/actions";
+import { advanceAnalysis, retryAnalysis } from "@/app/(app)/consultor/actions";
 import type { RunSnapshot } from "@/lib/consultor/types";
 
 // Dirige a análise: chama o servidor uma etapa por vez (a de IA leva até ~2

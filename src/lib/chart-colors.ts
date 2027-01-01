@@ -20,17 +20,6 @@ export const INCOME_COLOR: Record<string, string> = {
   salario: "var(--series-6)",
 };
 
-export const EXPENSE_COLOR: Record<string, string> = {
-  moradia: "var(--series-1)",
-  alimentacao: "var(--series-2)",
-  transporte: "var(--series-3)",
-  lazer: "var(--series-4)",
-  saude: "var(--series-5)",
-  educacao: "var(--series-6)",
-  assinaturas: "var(--series-7)",
-  outros: "var(--series-8)",
-};
-
 // Categorias do Consultor de Alocação: slots fixos para as padrão (Renda Fixa e
 // FIIs repetem a cor da classe correspondente); as criadas pelo usuário caem
 // no hash de colorForSlug.
@@ -45,13 +34,6 @@ export const ALLOCATION_COLOR: Record<string, string> = {
 
 export function allocationColor(slug: string): string {
   return ALLOCATION_COLOR[slug] ?? colorForSlug(slug);
-}
-
-// A ordem dos slots é o mecanismo validado contra daltonismo — fatias de
-// pizza/donut devem ser renderizadas nesta ordem fixa, nunca por valor.
-export function slotIndex(color: string): number {
-  const match = color.match(/--series-(\d)/);
-  return match ? Number(match[1]) : 99;
 }
 
 // Categorias criadas pelo usuário não têm slot fixo — o hash do slug escolhe

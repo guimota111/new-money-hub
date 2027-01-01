@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setRecommendationStatus } from "@/app/consultor/actions";
+import { setRecommendationStatus } from "@/app/(app)/consultor/actions";
 
 type Status = "pending" | "executed" | "partial" | "ignored";
 

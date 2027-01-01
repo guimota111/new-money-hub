@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setAssetAllocation } from "@/app/consultor/actions";
+import { setAssetAllocation } from "@/app/(app)/consultor/actions";
 
 const EXCLUDED = "__fora__";
 

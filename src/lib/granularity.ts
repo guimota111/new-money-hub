@@ -26,12 +26,16 @@ export function bucketLabel(key: string, g: Granularity): string {
   return `${d}/${m}/${y.slice(2)}`;
 }
 
-// hoje no fuso do Brasil, como yyyy-mm-dd
-export function todayBR(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+// dia no fuso do Brasil, como yyyy-mm-dd
+export function dayBR(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(date);
 }
 
-function shiftDays(iso: string, delta: number): string {
+export function todayBR(): string {
+  return dayBR(new Date());
+}
+
+export function shiftDays(iso: string, delta: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + delta));
   return date.toISOString().slice(0, 10);
