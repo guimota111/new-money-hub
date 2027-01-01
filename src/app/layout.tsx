@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Orbitron } from "next/font/google";
 import "./globals.css";
 
@@ -22,7 +22,10 @@ const orbitron = Orbitron({
 export const metadata: Metadata = {
   title: "New Money Hub",
   description: "Organizador financeiro pessoal para casais",
+  appleWebApp: { capable: true, title: "Money Hub", statusBarStyle: "black" },
 };
+
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#050810" };
 
 // roda antes do primeiro paint para aplicar o tema salvo sem "flash";
 // sem escolha salva, segue a preferência do sistema

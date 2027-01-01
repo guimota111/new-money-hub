@@ -26,6 +26,8 @@
   --series-6: #008300;
   --series-7: #4a3aa7;
   --series-8: #e34948;
+  --delta-up: #047857;
+  --delta-down: #b91c1c;
   --chart-surface: #ffffff;
   --chart-grid: #e1e0d9;
   --chart-muted: #898781;
@@ -68,6 +70,8 @@
   --series-6: #64dd17;
   --series-7: #9d7bff;
   --series-8: #ff5252;
+  --delta-up: #00e691;
+  --delta-down: #ff4d7e;
   --chart-surface: #0b1020;
   --chart-grid: #223055;
   --chart-muted: #8b95c9;
@@ -76,7 +80,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 /* fundo das páginas: grade + brilhos de neon (só no escuro; os wrappers de
@@ -130,14 +134,6 @@ body {
   [data-theme="dark"] [class*="dark:bg-black"] {
     background-attachment: scroll;
   }
-}
-
-/* nav do header rola horizontalmente no celular, sem barra visível */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }
 
 /* toggle de tema: o CSS decide qual ícone aparece, evitando divergência de

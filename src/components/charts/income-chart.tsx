@@ -43,9 +43,12 @@ function formatCompact(value: number): string {
 export function IncomeChart({
   entries,
   categories,
+  hidden = false,
 }: {
   entries: IncomeEntry[];
   categories: IncomeCategoryInfo[];
+  /** esconde os valores (modo discreto do painel) */
+  hidden?: boolean;
 }) {
   const [granularity, setGranularity] = useState<Granularity>("mes");
 
@@ -87,6 +90,7 @@ export function IncomeChart({
               minTickGap={24}
             />
             <YAxis
+              hide={hidden}
               tickFormatter={formatCompact}
               tick={{ fill: "var(--chart-muted)", fontSize: 12 }}
               axisLine={false}
@@ -94,7 +98,7 @@ export function IncomeChart({
               width={56}
             />
             <Tooltip
-              formatter={(value, name) => [formatBRL(Number(value)), String(name)]}
+              formatter={(value, name) => [hidden ? "R$ ••••" : formatBRL(Number(value)), String(name)]}
               labelFormatter={(label) => bucketLabel(String(label), granularity)}
               contentStyle={{
                 backgroundColor: "var(--chart-surface)",
