@@ -17,12 +17,29 @@ interface Instrument {
   asset_classes: { slug: string } | null;
 }
 
-// idade mínima (min) antes de buscar de novo. O plano grátis da brapi tem cota
-// mensal e cobra uma requisição por ativo, daí o intervalo maior na B3.
-const B3_MIN = Number(process.env.BRAPI_REFRESH_MINUTES) || 60;
+// idade mínima (min) antes de buscar de novo; a da B3 sai da cota (b3Plan)
 const US_MIN = 15;
 const CRYPTO_MIN = 5;
 const MAX_PER_CALL = 50; // Finnhub: 60 chamadas/min
+
+// Cota mensal da brapi, 1 requisição por ativo. O site deles cita 1.000 e
+// 15.000 no plano grátis; o padrão supõe o pior caso.
+const BRAPI_QUOTA = Number(process.env.BRAPI_MONTHLY_QUOTA) || 1000;
+const B3_WINDOW = { from: 10 * 60 + 15, to: 19 * 60 + 30 };
+const MAX_BUSINESS_DAYS = 23;
+
+// Divide a cota: 10% de folga, 1 busca por ativo para o cron de cada dia útil,
+// e o que sobra vira atualização com o painel aberto. Se não der uma rodada
+// completa por dia, só as maiores posições atualizam.
+export function b3Plan(instruments: number, quota = BRAPI_QUOTA) {
+  const perDay = Math.max(0, Math.floor((quota * 0.9) / MAX_BUSINESS_DAYS) - instruments);
+  const rounds = Math.max(1, Math.floor(perDay / Math.max(1, instruments)));
+  return {
+    limit: Math.min(instruments, perDay),
+    // o plano grátis já entrega com ~30 min de atraso: menos que isso é gasto à toa
+    minutes: Math.max(30, Math.ceil((B3_WINDOW.to - B3_WINDOW.from) / rounds) + 1),
+  };
+}
 
 // ticker sem cotação não pode ser tentado a cada abertura do app
 const lastAttempt = new Map<string, number>();
@@ -52,14 +69,17 @@ export async function refreshQuotes(supabase: SupabaseClient): Promise<Quotes> {
   const { data, error } = await supabase
     .from("assets")
     .select(
-      "market_instruments!inner(id, ticker, current_price, current_price_native, current_price_updated_at, asset_classes(slug))",
+      "quantity, market_instruments!inner(id, ticker, current_price, current_price_native, current_price_updated_at, asset_classes(slug))",
     );
   if (error) throw new Error(error.message);
 
   const instruments = new Map<string, Instrument>();
+  const held = new Map<string, number>(); // valor da posição, soma do casal
   for (const row of data ?? []) {
     const inst = row.market_instruments as unknown as Instrument;
     instruments.set(inst.id, inst);
+    const value = Number(row.quantity) * Number(inst.current_price ?? 0);
+    held.set(inst.id, (held.get(inst.id) ?? 0) + value);
   }
 
   const now = new Date();
@@ -73,16 +93,26 @@ export async function refreshQuotes(supabase: SupabaseClient): Promise<Quotes> {
   const all = [...instruments.values()];
   const slug = (i: Instrument) => i.asset_classes?.slug;
 
-  const b3Open = isOpen(now, 10 * 60 + 15, 19 * 60 + 30);
+  const b3Open = isOpen(now, B3_WINDOW.from, B3_WINDOW.to);
   // cobre o pregão de NY com e sem horário de verão
   const usOpen = isOpen(now, 10 * 60 + 30, 18 * 60 + 30);
   const brapiToken = process.env.BRAPI_TOKEN;
   const finnhubToken = process.env.FINNHUB_TOKEN;
 
-  const b3 =
-    b3Open && brapiToken
-      ? all.filter((i) => (slug(i) === "acoes" || slug(i) === "fiis") && stale(i, B3_MIN))
-      : [];
+  let b3: Instrument[] = [];
+  const heldB3 = all
+    .filter((i) => i.ticker && (slug(i) === "acoes" || slug(i) === "fiis"))
+    .sort((a, b) => (held.get(b.id) ?? 0) - (held.get(a.id) ?? 0));
+  if (b3Open && brapiToken && heldB3.length > 0) {
+    // a cota é do app inteiro: conta todos os papéis que o cron busca
+    const { count } = await supabase
+      .from("market_instruments")
+      .select("id, asset_classes!inner(slug)", { count: "exact", head: true })
+      .not("ticker", "is", null)
+      .in("asset_classes.slug", ["acoes", "fiis"]);
+    const plan = b3Plan(Math.max(count ?? 0, heldB3.length));
+    b3 = heldB3.slice(0, plan.limit).filter((i) => stale(i, plan.minutes));
+  }
   const us =
     usOpen && finnhubToken ? all.filter((i) => isUsClass(slug(i)) && stale(i, US_MIN)) : [];
   const crypto = all.filter((i) => isCryptoClass(slug(i)) && stale(i, CRYPTO_MIN));
