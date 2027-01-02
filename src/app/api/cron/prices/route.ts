@@ -7,6 +7,7 @@ import {
   fetchPtaxUsdBrl,
   fetchTesouroDiretoPrices,
 } from "@/lib/prices";
+import { dayBR } from "@/lib/granularity";
 import { isCryptoClass, isUsClass } from "@/lib/portfolio";
 import { isMissingTableError } from "@/lib/supabase/errors";
 import { refreshFundamentalsDaily } from "@/lib/fundamentals/cache";
@@ -138,7 +139,12 @@ export async function GET(request: NextRequest) {
       i.ticker &&
       (i.asset_classes?.slug === "acoes" || i.asset_classes?.slug === "fiis"),
   );
-  if (brapiToken && tickerInstruments.length > 0) {
+  // sem pregão no fim de semana o preço é o de sexta: poupa a cota da brapi
+  const weekday = new Date(`${dayBR(new Date())}T12:00:00Z`).getUTCDay();
+  const weekend = weekday === 0 || weekday === 6;
+  if (weekend) {
+    // nada a buscar
+  } else if (brapiToken && tickerInstruments.length > 0) {
     for (const instrument of tickerInstruments) {
       try {
         const price = await fetchBrapiQuote(instrument.ticker!, brapiToken);
